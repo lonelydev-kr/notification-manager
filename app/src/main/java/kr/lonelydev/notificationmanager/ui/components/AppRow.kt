@@ -1,6 +1,7 @@
 package kr.lonelydev.notificationmanager.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -12,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import kr.lonelydev.notificationmanager.R
 import kr.lonelydev.notificationmanager.data.AppInfo
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppRow(
     app: AppInfo,
@@ -19,10 +21,11 @@ fun AppRow(
     pending: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
         leadingContent = { AppIcon(app.packageName) },
         headlineContent = {
             Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis)

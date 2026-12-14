@@ -159,6 +159,7 @@ fun AppListScreen(
                                     pending = app.packageName in state.pending,
                                     onToggle = { allow -> viewModel.setNotificationAllowed(app, allow) },
                                     onClick = { onOpenAppNotificationSettings(app) },
+                                    onLongClick = { viewModel.diagnose(app) },
                                 )
                             }
                         }

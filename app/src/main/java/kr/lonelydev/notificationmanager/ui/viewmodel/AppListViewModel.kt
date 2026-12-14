@@ -150,7 +150,10 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
             val result = withContext(Dispatchers.IO) {
                 runCatching { repository.setNotificationAllowed(pkg, allow) }
             }
-            val actual = withContext(Dispatchers.IO) { repository.isAllowed(pkg) }
+            val actual = withContext(Dispatchers.IO) {
+                runCatching { repository.logDiagnostics(pkg) }
+                repository.isAllowed(pkg)
+            }
             _uiState.update { state ->
                 state.copy(
                     apps = state.apps.map { if (it.packageName == pkg) it.copy(notificationAllowed = actual) else it },
@@ -166,6 +169,14 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
                 }
                 else -> LogStore.info("${if (allow) "허용" else "차단"} 완료: $pkg")
             }
+        }
+    }
+
+    /** 행 길게 누르기: 현재 시스템 상태를 로그에 기록 */
+    fun diagnose(target: AppInfo) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { runCatching { repository.logDiagnostics(target.packageName) } }
+            sendMessage(getApplication<Application>().getString(R.string.diagnose_logged, target.label))
         }
     }
 
