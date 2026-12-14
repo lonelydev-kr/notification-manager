@@ -17,6 +17,6 @@ enum class SleepState {
     NONE,
     /** 절전 앱: 백그라운드 실행 제한 (RUN_ANY_IN_BACKGROUND = ignore). Shizuku 연결 시에만 판별 */
     SLEEPING,
-    /** 초절전 앱: 패키지가 비활성화된 상태 (ApplicationInfo.enabled = false). 앱이 실행되지 않아 알림도 오지 않음 */
+    /** 초절전 앱: 패키지 enabled 설정이 DISABLED_UNTIL_USED(4) 등 비활성화 상태. 앱이 실행되지 않아 알림도 오지 않음 */
     DEEP_SLEEPING,
 }

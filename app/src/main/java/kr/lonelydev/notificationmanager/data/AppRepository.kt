@@ -40,7 +40,7 @@ class AppRepository(
                 notificationAllowed = requests && isAllowed(pkg.packageName),
                 targetSdk = appInfo.targetSdkVersion,
                 sleepState = when {
-                    !appInfo.enabled -> SleepState.DEEP_SLEEPING
+                    isDeepSleeping(pkg.packageName, appInfo.enabled) -> SleepState.DEEP_SLEEPING
                     pkg.packageName in sleeping -> SleepState.SLEEPING
                     else -> SleepState.NONE
                 },
@@ -68,6 +68,23 @@ class AppRepository(
             LogStore.error("절전 앱 목록 조회 실패", t.toString())
             emptySet()
         }
+    }
+
+    /**
+     * 초절전 앱 판별. 삼성 초절전 앱은 'DISABLED_UNTIL_USED'(enabled=4) 상태가 된다.
+     * MATCH_DISABLED_UNTIL_USED_COMPONENTS로 조회하면 ApplicationInfo.enabled가 true로 보고되므로
+     * 패키지의 enabled 설정값을 직접 확인한다.
+     */
+    private fun isDeepSleeping(packageName: String, reportedEnabled: Boolean): Boolean {
+        val setting = try {
+            pm.getApplicationEnabledSetting(packageName)
+        } catch (e: IllegalArgumentException) {
+            return !reportedEnabled
+        }
+        return setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED ||
+            setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER ||
+            setting == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+            !reportedEnabled
     }
 
     fun isAllowed(packageName: String): Boolean =
