@@ -102,6 +102,8 @@ fun AppListScreen(
                         onShowNoPermissionChange = viewModel::setShowNoPermission,
                         onOpenLog = onOpenLog,
                         onDiagnosePower = viewModel::diagnosePower,
+                        sleepingOnly = state.sleepingOnly,
+                        onSleepingOnlyChange = viewModel::setSleepingOnly,
                     )
                 },
             )
@@ -201,6 +203,8 @@ private fun OverflowMenu(
     onShowNoPermissionChange: (Boolean) -> Unit,
     onOpenLog: () -> Unit,
     onDiagnosePower: () -> Unit,
+    sleepingOnly: Boolean,
+    onSleepingOnlyChange: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -217,6 +221,11 @@ private fun OverflowMenu(
                 text = { Text(stringResource(R.string.menu_show_no_permission)) },
                 trailingIcon = { Checkbox(checked = showNoPermission, onCheckedChange = null) },
                 onClick = { onShowNoPermissionChange(!showNoPermission) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_sleeping_only)) },
+                trailingIcon = { Checkbox(checked = sleepingOnly, onCheckedChange = null) },
+                onClick = { onSleepingOnlyChange(!sleepingOnly) },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_power_diagnose)) },

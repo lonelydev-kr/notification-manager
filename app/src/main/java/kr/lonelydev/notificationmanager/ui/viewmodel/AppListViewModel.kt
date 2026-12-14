@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kr.lonelydev.notificationmanager.NotificationManagerApp
 import kr.lonelydev.notificationmanager.R
 import kr.lonelydev.notificationmanager.data.AppInfo
+import kr.lonelydev.notificationmanager.data.SleepState
 import kr.lonelydev.notificationmanager.log.LogStore
 import kr.lonelydev.notificationmanager.shizuku.ShizukuStatus
 
@@ -31,12 +32,14 @@ data class AppListUiState(
     val showSystem: Boolean = false,
     val showNoPermission: Boolean = true,
     val pending: Set<String> = emptySet(),
+    val sleepingOnly: Boolean = false,
 ) {
     /** 검색어·시스템 앱 설정까지 적용한 목록 (탭 개수 계산 기준) */
     private val base: List<AppInfo> by lazy {
         val q = query.trim()
         apps.filter { app ->
             (showSystem || !app.isSystem) &&
+                (!sleepingOnly || app.sleepState != SleepState.NONE) &&
                 (q.isEmpty() || app.label.contains(q, ignoreCase = true) || app.packageName.contains(q, ignoreCase = true))
         }
     }
@@ -78,6 +81,15 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         refresh()
+        // Shizuku가 나중에 연결되면 절전 앱 정보까지 포함해 다시 읽는다
+        viewModelScope.launch {
+            var wasConnected = shizuku.status.value == ShizukuStatus.CONNECTED
+            shizuku.status.collect { status ->
+                val connected = status == ShizukuStatus.CONNECTED
+                if (connected && !wasConnected) refresh(force = true)
+                wasConnected = connected
+            }
+        }
     }
 
     /** 화면이 다시 보일 때: 설정 앱에서 직접 바꾼 경우를 반영 */
@@ -86,8 +98,11 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
         if (!_uiState.value.loading) refresh()
     }
 
-    fun refresh(userInitiated: Boolean = false) {
-        if (loadJob?.isActive == true) return
+    fun refresh(userInitiated: Boolean = false, force: Boolean = false) {
+        if (loadJob?.isActive == true) {
+            if (!force) return
+            loadJob?.cancel()
+        }
         if (userInitiated) shizuku.refresh()
         _uiState.update { it.copy(refreshing = userInitiated) }
         loadJob = viewModelScope.launch {
@@ -122,6 +137,8 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
         prefs.edit().putBoolean(KEY_SHOW_NO_PERMISSION, show).apply()
         _uiState.update { it.copy(showNoPermission = show) }
     }
+
+    fun setSleepingOnly(only: Boolean) = _uiState.update { it.copy(sleepingOnly = only) }
 
     fun requestShizukuPermission() {
         if (!shizuku.requestPermission()) {
@@ -166,6 +183,14 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
                 actual != allow -> {
                     LogStore.error("${target.label}: 명령 후 상태 불일치 (기대 $allow, 실제 $actual)")
                     sendMessage(ctx.getString(R.string.toggle_not_applied, target.label))
+                }
+                allow && target.sleepState == SleepState.DEEP_SLEEPING -> {
+                    LogStore.info("허용 완료(초절전 앱): $pkg")
+                    sendMessage(ctx.getString(R.string.allowed_but_deep_sleeping, target.label))
+                }
+                allow && target.sleepState == SleepState.SLEEPING -> {
+                    LogStore.info("허용 완료(절전 앱): $pkg")
+                    sendMessage(ctx.getString(R.string.allowed_but_sleeping, target.label))
                 }
                 else -> LogStore.info("${if (allow) "허용" else "차단"} 완료: $pkg")
             }

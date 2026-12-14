@@ -22,8 +22,11 @@ class AppRepository(
     /** 설치된 모든 앱과 알림 권한 상태. 블로킹 — IO 스레드에서 호출. */
     fun loadApps(): List<AppInfo> {
         val packages = pm.getInstalledPackages(
-            PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+            PackageManager.PackageInfoFlags.of(
+                (PackageManager.GET_PERMISSIONS or PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS).toLong(),
+            ),
         )
+        val sleeping = loadBackgroundRestrictedPackages()
         val collator = Collator.getInstance(Locale.KOREAN)
         return packages.mapNotNull { pkg ->
             val appInfo = pkg.applicationInfo ?: return@mapNotNull null
@@ -36,8 +39,35 @@ class AppRepository(
                 requestsNotificationPermission = requests,
                 notificationAllowed = requests && isAllowed(pkg.packageName),
                 targetSdk = appInfo.targetSdkVersion,
+                sleepState = when {
+                    !appInfo.enabled -> SleepState.DEEP_SLEEPING
+                    pkg.packageName in sleeping -> SleepState.SLEEPING
+                    else -> SleepState.NONE
+                },
             )
         }.sortedWith { a, b -> collator.compare(a.label, b.label) }
+    }
+
+    /**
+     * 백그라운드 실행이 제한된(삼성 '절전 앱') 패키지 목록. Shizuku가 없으면 빈 집합.
+     * 블로킹 — IO 스레드에서 호출.
+     */
+    private fun loadBackgroundRestrictedPackages(): Set<String> {
+        if (shizuku.status.value != kr.lonelydev.notificationmanager.shizuku.ShizukuStatus.CONNECTED) return emptySet()
+        return try {
+            val r = shizuku.execute(
+                listOf("/system/bin/cmd", "appops", "query-op", "--user", userId.toString(), "RUN_ANY_IN_BACKGROUND", "ignore"),
+            )
+            if (!r.isSuccess) {
+                LogStore.error("절전 앱 목록 조회 실패 (종료코드 ${r.exitCode})", r.stderr)
+                emptySet()
+            } else {
+                r.stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.contains(' ') }.toSet()
+            }
+        } catch (t: Throwable) {
+            LogStore.error("절전 앱 목록 조회 실패", t.toString())
+            emptySet()
+        }
     }
 
     fun isAllowed(packageName: String): Boolean =

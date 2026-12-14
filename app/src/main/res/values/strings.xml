@@ -7,6 +7,7 @@
     <string name="action_more">더보기</string>
     <string name="menu_show_system">시스템 앱 표시</string>
     <string name="menu_show_no_permission">알림 권한 없는 앱 표시</string>
+    <string name="menu_sleeping_only">절전·초절전 앱만 보기</string>
     <string name="menu_power_diagnose">절전 설정 진단</string>
     <string name="menu_log">로그 보기</string>
     <string name="search_hint">앱 이름 또는 패키지명 검색</string>
@@ -19,6 +20,8 @@
 
     <!-- 목록 -->
     <string name="no_notification_permission">알림 권한 없음</string>
+    <string name="badge_deep_sleeping">초절전</string>
+    <string name="badge_sleeping">절전</string>
     <string name="system_app_badge">시스템</string>
     <string name="list_empty">표시할 앱이 없습니다</string>
     <string name="loading">앱 목록을 불러오는 중…</string>
@@ -41,6 +44,8 @@
     <string name="toggle_not_applied">%1$s: 명령은 실행됐지만 상태가 바뀌지 않았습니다</string>
     <string name="diagnose_logged">%1$s: 현재 상태를 로그에 기록했습니다 (메뉴 → 로그 보기)</string>
     <string name="power_diagnose_logged">절전 설정을 로그에 기록했습니다 (메뉴 → 로그 보기)</string>
+    <string name="allowed_but_deep_sleeping">%1$s: 허용했지만 초절전 앱이라 알림이 오지 않습니다. 설정 → 배터리 → 백그라운드 사용 제한에서 해제하세요</string>
+    <string name="allowed_but_sleeping">%1$s: 허용했지만 절전 앱이라 알림이 늦거나 오지 않을 수 있습니다</string>
     <string name="open_settings_failed">설정 화면을 열 수 없습니다</string>
 
     <!-- 로그 화면 -->
