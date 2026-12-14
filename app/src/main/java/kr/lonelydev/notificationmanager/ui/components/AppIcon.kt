@@ -23,7 +23,7 @@ private val iconCache = LruCache<String, ImageBitmap>(400)
 fun AppIcon(packageName: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val context = LocalContext.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
-    val icon = produceState(initialValue = iconCache.get(packageName), packageName) {
+    val icon = produceState<ImageBitmap?>(initialValue = iconCache.get(packageName), packageName) {
         if (value == null) {
             value = withContext(Dispatchers.IO) {
                 runCatching {
