@@ -7,6 +7,7 @@
     <string name="action_more">더보기</string>
     <string name="menu_show_system">시스템 앱 표시</string>
     <string name="menu_show_no_permission">알림 권한 없는 앱 표시</string>
+    <string name="menu_power_diagnose">절전 설정 진단</string>
     <string name="menu_log">로그 보기</string>
     <string name="search_hint">앱 이름 또는 패키지명 검색</string>
     <string name="search_clear">검색어 지우기</string>
@@ -39,6 +40,7 @@
     <string name="toggle_failed">%1$s: 변경 실패 (%2$s)</string>
     <string name="toggle_not_applied">%1$s: 명령은 실행됐지만 상태가 바뀌지 않았습니다</string>
     <string name="diagnose_logged">%1$s: 현재 상태를 로그에 기록했습니다 (메뉴 → 로그 보기)</string>
+    <string name="power_diagnose_logged">절전 설정을 로그에 기록했습니다 (메뉴 → 로그 보기)</string>
     <string name="open_settings_failed">설정 화면을 열 수 없습니다</string>
 
     <!-- 로그 화면 -->

@@ -180,6 +180,17 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** 메뉴: 절전/초절전 관련 설정값을 로그에 기록 */
+    fun diagnosePower() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { repository.logPowerDiagnostics() }
+                    .onFailure { LogStore.error("절전 설정 진단 실패", it.stackTraceToString()) }
+            }
+            sendMessage(getApplication<Application>().getString(R.string.power_diagnose_logged))
+        }
+    }
+
     private fun sendMessage(message: String) {
         _messages.trySend(message)
     }

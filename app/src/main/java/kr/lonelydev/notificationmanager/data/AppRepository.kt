@@ -114,6 +114,53 @@ class AppRepository(
         LogStore.info("진단: $packageName", sb.toString())
     }
 
+    /**
+     * 절전/초절전 관련 설정값을 로그에 기록한다 (어떤 값으로 초절전 상태를 판별할지 찾기 위한 진단).
+     * 초절전 꺼짐/켜짐 상태에서 각각 실행해 비교하는 용도. 블로킹 — IO 스레드에서 호출.
+     */
+    fun logPowerDiagnostics() {
+        val sb = StringBuilder()
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        sb.append("PowerManager.isPowerSaveMode = ").append(power.isPowerSaveMode)
+        sb.append("\nPowerManager.isDeviceIdleMode = ").append(power.isDeviceIdleMode)
+
+        // 일반 앱 권한으로 읽어 보는 후보 키 (읽기 거부되면 오류로 표시)
+        val cr = context.contentResolver
+        val candidates = listOf("ultra_powersaving_mode", "emergency_mode", "minimal_battery_use", "low_power", "psm_switch")
+        for (key in candidates) {
+            val sys = runCatching { android.provider.Settings.System.getString(cr, key) }.getOrElse { "읽기 오류" }
+            val glb = runCatching { android.provider.Settings.Global.getString(cr, key) }.getOrElse { "읽기 오류" }
+            sb.append("\n[앱 권한] system/").append(key).append(" = ").append(sys)
+                .append(", global/").append(key).append(" = ").append(glb)
+        }
+
+        if (shizuku.status.value == kr.lonelydev.notificationmanager.shizuku.ShizukuStatus.CONNECTED) {
+            val filter = "grep -iE 'power|saving|ultra|emergency|battery|lool|mpsm|psm|restrict|sleep'"
+            val probes = listOf(
+                "settings system" to "settings list system | $filter",
+                "settings secure" to "settings list secure | $filter",
+                "settings global" to "settings list global | $filter",
+                "dumpsys power" to "dumpsys power | grep -iE 'saver|mode|lowpower' | head -30",
+                "정지(suspended)된 앱" to "dumpsys package packages | awk '/^  Package \\[/{p=\$2} /suspended=true/{print p}' | sort -u",
+                "비활성화된 앱" to "pm list packages -d",
+                "배터리 최적화 예외(deviceidle)" to "dumpsys deviceidle whitelist",
+                "백그라운드 실행 제한(appops)" to "cmd appops query-op --user 0 RUN_ANY_IN_BACKGROUND ignore",
+            )
+            for ((title, script) in probes) {
+                val text = try {
+                    val r = shizuku.execute(listOf("/system/bin/sh", "-c", script))
+                    listOf(r.stdout, r.stderr).filter { it.isNotBlank() }.joinToString("\n").ifBlank { "(출력 없음)" }
+                } catch (t: Throwable) {
+                    "실패: $t"
+                }
+                sb.append("\n\n[").append(title).append("]\n").append(text.trim())
+            }
+        } else {
+            sb.append("\n\n(Shizuku 미연결: 시스템 설정 목록은 수집하지 못함)")
+        }
+        LogStore.info("절전 설정 진단", sb.toString())
+    }
+
     companion object {
         const val POST_NOTIFICATIONS = Manifest.permission.POST_NOTIFICATIONS
         private const val PM = "/system/bin/pm"
